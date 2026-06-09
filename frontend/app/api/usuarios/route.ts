@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { SERVER_API_URL as API_URL } from '@/lib/server-api-url';
 
 function getToken(): string | undefined {
   return cookies().get('token')?.value;

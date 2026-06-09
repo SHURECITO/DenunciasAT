@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: denunciasat
+data:
+  INTERNAL_API_URL: "http://dashboard-api:3000"
+  COOKIE_SECURE: "false"
+  NODE_ENV: "production"

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const DASHBOARD_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { SERVER_API_URL as API_URL } from '@/lib/server-api-url';
 
 export async function POST(req: NextRequest) {
   const token = req.cookies.get('token')?.value;
@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
 
   // Reenviar el FormData al dashboard-api conservando el archivo binario
   const formData = await req.formData();
-  const res = await fetch(`${DASHBOARD_API_URL}/denuncias/evidencias/upload`, {
+  const res = await fetch(`${API_URL}/denuncias/evidencias/upload`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: formData,

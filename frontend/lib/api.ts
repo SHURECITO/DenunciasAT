@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { SERVER_API_URL as API_URL } from '@/lib/server-api-url';
 
 export type DenunciaEstado = 'RECIBIDA' | 'EN_GESTION' | 'RADICADA' | 'CON_RESPUESTA';
 export type TipoMensaje = 'TEXTO' | 'AUDIO_TRANSCRITO' | 'IMAGEN' | 'PDF';

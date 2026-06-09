@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { SERVER_API_URL as API_URL } from '@/lib/server-api-url';
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
-
   let res: Response;
   try {
-    res = await fetch(`${apiUrl}/auth/login`, {
+    res = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

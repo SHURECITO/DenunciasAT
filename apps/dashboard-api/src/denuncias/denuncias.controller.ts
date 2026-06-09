@@ -29,6 +29,7 @@ import { EitherAuthGuard } from '../auth/guards/either-auth.guard';
 import { SkipJwt } from '../auth/decorators/skip-jwt.decorator';
 import { GcsStorageService } from '@app/storage';
 import { DenunciasService } from './denuncias.service';
+import { DocumentServiceClient } from './document-service.client';
 import { CreateDenunciaDto } from './dto/create-denuncia.dto';
 import { CreateIncompletaDto } from './dto/create-incompleta.dto';
 import { CreateParcialDto } from './dto/create-parcial.dto';
@@ -44,25 +45,15 @@ import { DenunciaEstado } from './entities/denuncia.entity';
 @Controller('denuncias')
 export class DenunciasController {
   private readonly bucketDocumentos: string;
-  private readonly dashboardToDocumentKey: string;
   private readonly logger = new Logger(DenunciasController.name);
 
   constructor(
     private readonly denunciasService: DenunciasService,
     private readonly storage: GcsStorageService,
     private readonly config: ConfigService,
+    private readonly documentServiceClient: DocumentServiceClient,
   ) {
     this.bucketDocumentos = this.config.get<string>('GCS_BUCKET_DOCUMENTOS', 'denunciasat-documentos');
-    const scoped = this.config.get<string>('DASHBOARD_TO_DOCUMENT_KEY', '').trim();
-    const fallback = this.config.get<string>('DASHBOARD_API_INTERNAL_KEY', '').trim();
-    this.dashboardToDocumentKey = scoped || fallback;
-  }
-
-  private getDocumentServiceHeaders(): Record<string, string> {
-    return {
-      'x-internal-key': this.dashboardToDocumentKey,
-      'x-internal-service': 'dashboard',
-    };
   }
 
   @Post()
@@ -77,23 +68,15 @@ export class DenunciasController {
   @ApiOperation({ summary: 'Crear denuncia manual (desde el dashboard)' })
   async createManual(@Body() dto: CreateDenunciaDto) {
     const denuncia = await this.denunciasService.createManual(dto);
-    // Disparar clasificación + generación de documento automáticamente para denuncias no especiales
     if (!denuncia.esEspecial) {
-      const docServiceUrl = this.config.get<string>('DOCUMENT_SERVICE_URL', 'http://document-service:3004');
-      axios
-        .post(
-          `${docServiceUrl}/generar-desde-descripcion`,
-          {
-            denunciaId: denuncia.id,
-            descripcion: denuncia.descripcion,
-            ubicacion: denuncia.ubicacion,
-            barrio: denuncia.barrio ?? undefined,
-            esEspecial: false,
-            generarDocumento: true,
-          },
-          { headers: this.getDocumentServiceHeaders() },
-        )
-        .catch(() => {});
+      this.documentServiceClient.generarDesdeDescripcion(
+        denuncia.id,
+        denuncia.descripcion,
+        denuncia.ubicacion,
+        denuncia.barrio ?? undefined,
+        false,
+        true,
+      );
       // Retornar con documentoPendiente:true para que el UI inicie el polling inmediatamente
       return this.denunciasService.marcarDocumentoPendiente(denuncia.id);
     }
@@ -196,14 +179,9 @@ export class DenunciasController {
     @Req() req: Request,
   ) {
     const updated = await this.denunciasService.editarDenuncia(id, dto, req.user);
-    
     if (dto.regenerarDocumento) {
-      const docServiceUrl = this.config.get<string>('DOCUMENT_SERVICE_URL', 'http://document-service:3004');
-      axios
-        .post(`${docServiceUrl}/generar/${id}`, {}, { headers: this.getDocumentServiceHeaders() })
-        .catch(() => { /* error silencioso */ });
+      this.documentServiceClient.generar(id);
     }
-    
     return updated;
   }
 
@@ -236,18 +214,9 @@ export class DenunciasController {
   @UseGuards(EitherAuthGuard)
   @ApiOperation({ summary: 'Reintentar generación de documento (dispara document-service)' })
   async generarDocumento(@Param('id', ParseIntPipe) id: number) {
-    const docServiceUrl = this.config.get<string>('DOCUMENT_SERVICE_URL', 'http://document-service:3004');
-
     const updated = await this.denunciasService.marcarDocumentoPendiente(id);
-
-    this.logger.log(`Disparando generación de documento para denuncia #${id} → ${docServiceUrl}`);
     // Fire-and-forget — document-service notifica resultado vía PATCH
-    axios
-      .post(`${docServiceUrl}/generar/${id}`, {}, { headers: this.getDocumentServiceHeaders() })
-      .catch((err: Error & { code?: string }) => {
-        this.logger.error(`No se pudo contactar document-service para denuncia #${id}: ${err.code ?? ''} ${err.message}`);
-      });
-
+    this.documentServiceClient.generar(id);
     return updated;
   }
 
@@ -341,16 +310,7 @@ export class DenunciasController {
 
   @Post('generar-manual')
   @ApiOperation({ summary: 'Genera documento pasándolo al document-service' })
-  async generarManual(@Body() body: GenerarManualDto) {
-    const documentServiceUrl = this.config.get<string>('DOCUMENT_SERVICE_URL', 'http://document-service:3004');
-
-    try {
-      const res = await axios.post(`${documentServiceUrl}/generar-desde-descripcion`, body, {
-        headers: this.getDocumentServiceHeaders(),
-      });
-      return res.data;
-    } catch (e: any) {
-      throw new HttpException(e.response?.data?.message || 'Error en document-service', e.response?.status || 500);
-    }
+  generarManual(@Body() body: GenerarManualDto) {
+    return this.documentServiceClient.generarManual(body);
   }
 }

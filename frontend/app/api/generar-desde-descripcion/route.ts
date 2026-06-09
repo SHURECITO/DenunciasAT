@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const DASHBOARD_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { SERVER_API_URL as API_URL } from '@/lib/server-api-url';
 
 export async function POST(req: NextRequest) {
   const token = req.cookies.get('token')?.value;
   if (!token) return NextResponse.json({ message: 'No autenticado' }, { status: 401 });
   
   const body = await req.json();
-  const res = await fetch(`${DASHBOARD_API_URL}/denuncias/generar-manual`, {
+  const res = await fetch(`${API_URL}/denuncias/generar-manual`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

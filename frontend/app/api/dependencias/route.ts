@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+import { SERVER_API_URL as API_URL } from '@/lib/server-api-url';
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get('token')?.value;

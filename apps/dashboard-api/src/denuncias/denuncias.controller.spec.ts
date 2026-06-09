@@ -5,6 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import axios from 'axios';
 import { DenunciasController } from './denuncias.controller';
 import { DenunciasService } from './denuncias.service';
+import { DocumentServiceClient } from './document-service.client';
 import { GcsStorageService } from '@app/storage';
 
 jest.mock('axios');
@@ -14,9 +15,6 @@ const mockConfig = {
   get: jest.fn((key: string, def?: string) => {
     const map: Record<string, string> = {
       GCS_BUCKET_DOCUMENTOS: 'denunciasat-documentos',
-      DASHBOARD_TO_DOCUMENT_KEY: 'test-key',
-      DASHBOARD_API_INTERNAL_KEY: 'fallback-key',
-      DOCUMENT_SERVICE_URL: 'http://document-service:3004',
     };
     return map[key] ?? def ?? '';
   }),
@@ -46,6 +44,12 @@ const mockGcsStorage = {
   uploadBuffer: jest.fn(),
 };
 
+const mockDocumentServiceClient = {
+  generarDesdeDescripcion: jest.fn(),
+  generar: jest.fn(),
+  generarManual: jest.fn(),
+};
+
 describe('DenunciasController — descarga de documento', () => {
   let controller: DenunciasController;
 
@@ -62,6 +66,7 @@ describe('DenunciasController — descarga de documento', () => {
         { provide: DenunciasService, useValue: mockDenunciasService },
         { provide: GcsStorageService, useValue: mockGcsStorage },
         { provide: ConfigService, useValue: mockConfig },
+        { provide: DocumentServiceClient, useValue: mockDocumentServiceClient },
         // JwtService requerido por EitherAuthGuard
         { provide: JwtService, useValue: { sign: jest.fn(), verify: jest.fn() } },
       ],

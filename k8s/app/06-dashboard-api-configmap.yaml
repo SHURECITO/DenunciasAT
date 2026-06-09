@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-api-config
+  namespace: denunciasat
+data:
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_USER: "denunciasat"
+  DB_NAME: "denunciasat"
+  DB_SYNC: "true"
+  DEMO_MODE: "true"
+  SEED_DEMO_DATA: "true"
+  SEED_ENABLED: "true"
+  FRONTEND_URL: "http://localhost:8742"
+  NODE_ENV: "production"
+  GCP_PROJECT_ID: ""
+  GCS_BUCKET_EVIDENCIAS: "demo-bucket"
+  GCS_BUCKET_DOCUMENTOS: "demo-bucket"

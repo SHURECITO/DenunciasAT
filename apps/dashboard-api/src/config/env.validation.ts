@@ -48,6 +48,14 @@ class EnvironmentVariables {
   @IsBoolean()
   @IsOptional()
   SEED_ENABLED: boolean = false;
+
+  @IsBoolean()
+  @IsOptional()
+  DEMO_MODE: boolean = false;
+
+  @IsBoolean()
+  @IsOptional()
+  SEED_DEMO_DATA: boolean = false;
 }
 
 export function validate(config: Record<string, unknown>) {
